@@ -141,8 +141,21 @@ function Acao([string]$descricao, [scriptblock]$bloco) {
 function Finalizar([int]$codigo) {
     if (Test-Path -LiteralPath $Temp) { Remove-Item -LiteralPath $Temp -Recurse -Force -ErrorAction SilentlyContinue }
     if ($script:Trava) { try { $script:Trava.ReleaseMutex() } catch {}; $script:Trava.Dispose() }
-    if (-not $Auto) { Write-Host ''; try { Read-Host 'Pressione ENTER para fechar' | Out-Null } catch {} }
+    if (-not $Auto -and (Janela-Propria)) { Write-Host ''; try { Read-Host 'Pressione ENTER para fechar' | Out-Null } catch {} }
     exit $codigo
+}
+
+# Pausa so quando o script abriu a propria janela (duplo clique ou pedido de
+# administrador): senao a janela fecharia antes de ler o resultado e a senha.
+# Rodando num console ja aberto (cmd/PowerShell) ha mais processos ligados a
+# ele e nao pausa.
+function Janela-Propria {
+    try {
+        if (-not ('Hx.Console' -as [type])) {
+            Add-Type -Namespace Hx -Name Console -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint GetConsoleProcessList(uint[] lista, uint qtd);'
+        }
+        return ([Hx.Console]::GetConsoleProcessList((New-Object 'uint32[]' 16), 16) -le 2)
+    } catch { return $true }
 }
 
 # ------------------------------------------------------------ utilitarios
