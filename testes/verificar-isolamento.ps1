@@ -103,6 +103,7 @@ $checks = [ordered]@{
     "registro Uninstall\$Nosso"  = (Test-Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\$Nosso")
     "tarefa \$Nosso\Atualizar"    = [bool](Get-ScheduledTask -TaskPath "\$Nosso\" -TaskName 'Atualizar' -ErrorAction SilentlyContinue)
     'estado.json gravado'        = (Test-Path -LiteralPath "$env:ProgramData\$Nosso\estado.json")
+    "perfil em SOFTWARE\$Nosso"    = [bool](Get-ItemProperty -LiteralPath "HKLM:\SOFTWARE\$Nosso" -Name Perfil -ErrorAction SilentlyContinue)
     'sobras em %TEMP%'           = -not (Get-ChildItem ([IO.Path]::GetTempPath()) -Filter "$Nosso-*" -Directory -ErrorAction SilentlyContinue)
 }
 foreach ($c in $checks.Keys) {

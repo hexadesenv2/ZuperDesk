@@ -129,7 +129,7 @@ O que ele faz, em ordem:
    - baixa para uma pasta temporária e confere o SHA256 (se não bater, para sem instalar);
    - para **só os processos que rodam de `C:\Program Files\ZuperDesk\`** (nunca por nome de imagem, então o `rustdesk.exe` do outro programa nunca é encerrado);
    - executa `--silent-install printer=0`.
-4. Grava o perfil em `C:\Program Files\ZuperDesk\perfil.txt` (reinicia só o ZuperDesk se mudou), garante o serviço `ZuperDesk` automático e rodando, e reaplica as `Opcoes` da empresa. Servidor e chave já vêm travados no programa.
+4. Grava o perfil no registro, em `HKLM\SOFTWARE\ZuperDesk`, valor `Perfil` (reinicia só o ZuperDesk se mudou), garante o serviço `ZuperDesk` automático e rodando, e reaplica as `Opcoes` da empresa. Servidor e chave já vêm travados no programa.
 5. Define a senha permanente: a digitada no início, se houver; senão, uma aleatória **apenas na primeira instalação**. A tarefa automática nunca pergunta nem troca a senha.
 6. Atualiza a cópia do script em ProgramData, registra a tarefa e grava `estado.json`.
 7. Apaga a pasta temporária e mostra o ID.
@@ -192,7 +192,7 @@ Regras novas incorporadas:
 13. **Serviço logo após instalar.** O instalador interno do RustDesk termina em segundo plano e recria o serviço. O script tenta configurar e iniciar o serviço por até 90 s antes de desistir (`Garantir-Servico`).
 14. **Permissões de `ProgramData\ZuperDesk`.** Regras com herança `(OI)(CI)` valem só para a pasta: aplicadas a um arquivo, deixam o arquivo sem permissão nenhuma, nem para administrador. O conteúdo herda da pasta (`icacls ... /reset`).
 15. **PowerShell não diferencia maiúsculas em variáveis.** `$estado` e `$Estado` são a mesma variável. Nomes locais não podem repetir os caminhos globais do script.
-16. **Perfil Cliente/Suporte em tempo de execução.** O modo compacto do RustDesk oficial depende de um `custom.txt` assinado pelo gerador pago deles. Aqui o mesmo efeito vem do código compilado, que lê `perfil.txt` na pasta do programa. Só administrador grava nessa pasta, então o usuário comum não troca o perfil. Um único build atende clientes e técnicos.
+16. **Perfil Cliente/Suporte em tempo de execução.** O modo compacto do RustDesk oficial depende de um `custom.txt` assinado pelo gerador pago deles. Aqui o mesmo efeito vem do código compilado, que lê o valor `Perfil` em `HKLM\SOFTWARE\ZuperDesk`. Só administrador grava ali, então o usuário comum não troca o perfil. O perfil não fica na pasta do programa porque o instalador interno do RustDesk apaga a pasta inteira a cada instalação ou atualização. Um único build atende clientes e técnicos.
 17. **Servidor fora do repositório.** Endereço e chave só existem nos secrets `HX_SERVIDOR` e `HX_CHAVE`, entram na compilação e ficam travados no programa (o usuário não troca nem por `--option`). Nem o fonte dos branches `build/*` nem o manifesto publicado os contêm.
 
 Decisões que são suas:
@@ -240,7 +240,7 @@ O ZuperDesk é baseado no **[RustDesk](https://github.com/rustdesk/rustdesk)**, 
 - nome do aplicativo;
 - ícones e logos;
 - servidor e chave pública embutidos na compilação (lidos dos secrets `HX_SERVIDOR` e `HX_CHAVE`) e travados;
-- perfil Cliente (modo somente entrada, com abas de configuração ocultas) ou Suporte, lido do `perfil.txt`;
+- perfil Cliente (modo somente entrada, com abas de configuração ocultas) ou Suporte, lido do registro (`HKLM\SOFTWARE\ZuperDesk`, valor `Perfil`);
 - informações do executável;
 - workflows de build só para Windows.
 

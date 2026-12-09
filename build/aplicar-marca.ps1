@@ -12,8 +12,8 @@
     2. Servidor e chave embutidos     -> lidos dos GitHub Secrets HX_SERVIDOR e
        HX_CHAVE so na compilacao (nunca ficam no fonte nem no repositorio) e
        travados: nao podem ser trocados no cliente. Perfil Cliente (modo
-       compacto, so recebe conexoes) ou Suporte, conforme o perfil.txt que o
-       instalador grava na pasta do programa.
+       compacto, so recebe conexoes) ou Suporte, conforme o valor Perfil que o
+       instalador grava em HKLM\SOFTWARE\ZuperDesk.
     3. Icone e logo                   -> arquivos da pasta ..\marca.
     4. Informacoes do executavel      -> ProductName/CompanyName/FileDescription.
     5. CI enxuto (opcional)           -> remove os workflows do RustDesk e deixa
@@ -116,10 +116,12 @@ Substituir-Regex 'libs/hbb_common/src/config.rs' `
 # (interface, servico e bandeja), no lugar do custom.txt assinado do RustDesk.
 #  - Servidor, relay e chave entram como "override": nao podem ser trocados na
 #    tela nem por --option.
-#  - perfil.txt na pasta do programa (gravado pelo instalador; so administrador
-#    altera) com "cliente" = modo compacto: so recebe conexoes, janela pequena
-#    com ID e senha e sem as abas de seguranca, rede e servidor.
-Escrever-Passo 'Servidor travado e perfil Cliente/Suporte (perfil.txt)'
+#  - Valor Perfil em HKLM\SOFTWARE\<nome> (gravado pelo instalador; so administrador
+#    altera, todo usuario le) com "cliente" = modo compacto: so recebe conexoes,
+#    janela pequena com ID e senha e sem as abas de seguranca, rede e servidor.
+#    Nao fica na pasta do programa porque o instalador interno do RustDesk apaga
+#    a pasta inteira (rd /s /q) em toda instalacao e atualizacao.
+Escrever-Passo 'Servidor travado e perfil Cliente/Suporte (registro)'
 Substituir 'src/common.rs' 'pub fn load_custom_client() {' ("pub fn load_custom_client() {`n" + @'
     {
         let mut s = config::OVERWRITE_SETTINGS.write().unwrap();
@@ -131,11 +133,13 @@ Substituir 'src/common.rs' 'pub fn load_custom_client() {' ("pub fn load_custom_
             s.insert("key".to_owned(), config::RS_PUB_KEY.to_owned());
         }
     }
-    let perfil = std::env::current_exe()
-        .ok()
-        .and_then(|x| x.parent().map(|d| d.join("perfil.txt")))
-        .and_then(|p| std::fs::read_to_string(p).ok())
+    #[cfg(windows)]
+    let perfil: String = winreg::RegKey::predef(winreg::enums::HKEY_LOCAL_MACHINE)
+        .open_subkey("SOFTWARE\\__NOME__")
+        .and_then(|k| k.get_value::<String, _>("Perfil"))
         .unwrap_or_default();
+    #[cfg(not(windows))]
+    let perfil = String::new();
     if perfil.trim().eq_ignore_ascii_case("cliente") {
         config::HARD_SETTINGS
             .write()
@@ -154,7 +158,7 @@ Substituir 'src/common.rs' 'pub fn load_custom_client() {' ("pub fn load_custom_
         }
     }
 
-'@.Replace("`r`n", "`n"))
+'@.Replace("`r`n", "`n").Replace('__NOME__', $nome))
 
 # Processo auxiliar do modo privacidade: o RustDesk encerra esse processo pelo
 # NOME (taskkill /IM) ao instalar/desinstalar. Com nome proprio, nunca atinge

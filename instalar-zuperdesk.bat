@@ -97,6 +97,7 @@ $Estado    = Join-Path $Dados 'estado.json'
 $CopiaBat  = Join-Path $Dados 'instalar-zuperdesk.bat'
 $Log       = Join-Path $Dados 'instalador.log'
 $RegUninst = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\$Nome"
+$RegApp    = "HKLM:\SOFTWARE\$Nome"
 $Servico   = $Nome
 $TarefaDir = "\$Nome\"
 $Tarefa    = 'Atualizar'
@@ -279,14 +280,15 @@ function Perguntar-Perfil([string]$atual) {
     }
 }
 
-# Grava o perfil.txt lido pelo programa ao iniciar. Devolve $true se mudou.
+# Grava o perfil (HKLM\SOFTWARE\ZuperDesk, valor Perfil) lido pelo programa ao iniciar.
+# Fica no registro porque o instalador interno do RustDesk apaga a pasta do
+# programa inteira em toda instalacao. Devolve $true se mudou.
 function Gravar-Perfil([string]$perfil) {
-    $arq = Join-Path $PastaApp 'perfil.txt'
-    Confirmar-Nosso $arq
     $atual = ''
-    if (Test-Path -LiteralPath $arq) { $atual = ([string](Get-Content -LiteralPath $arq -Raw)).Trim() }
+    try { $atual = [string](Get-ItemPropertyValue -LiteralPath $RegApp -Name 'Perfil' -ErrorAction Stop) } catch {}
     if ($atual -eq $perfil) { return $false }
-    [IO.File]::WriteAllText($arq, $perfil)
+    if (-not (Test-Path -LiteralPath $RegApp)) { New-Item -Path $RegApp -Force | Out-Null }
+    Set-ItemProperty -LiteralPath $RegApp -Name 'Perfil' -Value $perfil -Type String
     return $true
 }
 
@@ -394,6 +396,7 @@ function Limpar-Restos {
         else { Parar-Servico; & sc.exe delete $Servico | Out-Null }
     }
     if (Test-Path -LiteralPath $RegUninst) { Remove-Item -LiteralPath $RegUninst -Recurse -Force -ErrorAction SilentlyContinue }
+    if (Test-Path -LiteralPath $RegApp) { Remove-Item -LiteralPath $RegApp -Recurse -Force -ErrorAction SilentlyContinue }
     $menu = Join-Path $env:ProgramData "Microsoft\Windows\Start Menu\Programs"
     foreach ($c in (Join-Path $menu $Nome), (Join-Path $menu "Startup\$Nome Tray.lnk"), (Join-Path $env:PUBLIC "Desktop\$Nome.lnk")) {
         if (Test-Path -LiteralPath $c) { Remove-Item -LiteralPath $c -Recurse -Force -ErrorAction SilentlyContinue }
