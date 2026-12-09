@@ -7,7 +7,7 @@ Um único `instalar-zuperdesk.bat` instala, atualiza, repara ou desinstala o Zup
 
 ## 1. Por que é preciso compilar (e não só renomear)
 
-No código oficial do RustDesk (1.5.4), o nome `"RustDesk"` é uma constante do binário (`libs/hbb_common/src/config.rs`, `APP_NAME`).
+No código oficial do RustDesk (1.5.x), o nome `"RustDesk"` é uma constante do binário (`libs/hbb_common/src/config.rs`, `APP_NAME`).
 **Tudo** que identifica a instalação vem desse nome:
 
 | Item | RustDesk existente | ZuperDesk (nosso build) |
@@ -33,7 +33,7 @@ Assim o ZuperDesk nunca se "atualiza" para o RustDesk comum. Quem atualiza é s�
 ## 2. Conteúdo desta pasta
 
 ```
-NovoInstalador/                       <- vira a raiz do repositório GitHub "zuperdesk"
+zuperdesk/                             <- raiz do repositório GitHub "zuperdesk"
 ├── instalar-zuperdesk.bat             <- o ÚNICO arquivo entregue ao cliente/suporte
 ├── marca/
 │   ├── icone.ico                     <- ícone (multi-tamanho, com 256x256). Troque pelo definitivo.
@@ -194,6 +194,7 @@ Regras novas incorporadas:
 15. **PowerShell não diferencia maiúsculas em variáveis.** `$estado` e `$Estado` são a mesma variável. Nomes locais não podem repetir os caminhos globais do script.
 16. **Perfil Cliente/Suporte em tempo de execução.** O modo compacto do RustDesk oficial depende de um `custom.txt` assinado pelo gerador pago deles. Aqui o mesmo efeito vem do código compilado, que lê o valor `Perfil` em `HKLM\SOFTWARE\ZuperDesk`. Só administrador grava ali, então o usuário comum não troca o perfil. O perfil não fica na pasta do programa porque o instalador interno do RustDesk apaga a pasta inteira a cada instalação ou atualização. Um único build atende clientes e técnicos.
 17. **Servidor fora do repositório.** Endereço e chave só existem nos secrets `HX_SERVIDOR` e `HX_CHAVE`, entram na compilação e ficam travados no programa (o usuário não troca nem por `--option`). Nem o fonte dos branches `build/*` nem o manifesto publicado os contêm.
+18. **Só x64 no build.** O job ARM64 do workflow oficial quebra com versões novas do Flutter, e o `publicar` exige todos os jobs com sucesso. O `aplicar-marca.ps1` remove a entrada `aarch64` da matriz.
 
 Decisões que são suas:
 - **Senha padrão no script (decidido).** O arquivo publicado gera uma **senha aleatória por máquina**, exibida no final da instalação. O script antigo tinha a senha corporativa em texto puro no `.bat`: quem tivesse o arquivo acessava todas as máquinas.
@@ -210,7 +211,7 @@ Decisões que são suas:
   - O ícone foi redesenhado em vetor a partir do `Mini Logo.png` e fica nítido de 16 a 512 px.
   - Os logos vêm do `LogoHexa.png`, com `logo_light`/`logo_dark` ajustados para os temas.
   - Para trocar, substitua os arquivos em `marca/`; a prévia fica em `marca/previa.png`.
-- **Plataformas.** Só Windows 10/11 **64 bits**. O build ARM64 também é gerado, mas o instalador usa o x86_64.
+- **Plataformas.** Só Windows 10/11 **64 bits** (x86_64). O build ARM64 foi removido (regra 18).
 - **Licença AGPL-3.0.** O repositório público com o fonte modificado atende à licença. Mantenha a menção "Powered by RustDesk" que o app exibe.
 
 ---
@@ -224,6 +225,8 @@ Decisões que são suas:
 | `Instalacao nao encontrada` | Instalação travada ou antivírus | Ver o log; liberar `C:\Program Files\ZuperDesk` no antivírus |
 | "O Windows não pode encontrar ...\ZuperDesk.exe" e a pasta tem `rustdesk.exe` | Build sem o passo de renomear o exe (regra 9) | Rodar `/desinstalar`, conferir o `aplicar-marca.ps1` e publicar nova revisão |
 | Script de teste diz "Execute como Administrador" numa janela de admin | Versão antiga do script, que checava o nome do grupo em inglês | Usar a versão atual de `testes/` |
+| Build termina sem release (`publicar` pulado) | Algum job do build falhou (ex.: ARM64, regra 18) | Abrir o job com erro; o `publicar` só roda com todos os jobs ok |
+| Abre no modo Suporte mesmo respondendo `C` | Versão antiga do script gravava `perfil.txt`, apagado pelo instalador do RustDesk (regra 16) | Instalar uma release atual; conferir `HKLM\SOFTWARE\ZuperDesk`, valor `Perfil` |
 | Sync falha em "aplicar marca" | O RustDesk mudou um trecho que o script altera | O erro diz o arquivo e o trecho; ajustar `aplicar-marca.ps1` |
 | Sync falha no push | `HEXA_PAT` ausente ou vencido | Renovar o token (seção 4, passo 3) |
 | `Não é possível abrir o serviço ZuperDesk` logo após instalar | Versão antiga do script: o serviço ainda estava sendo criado (regra 13) | Rodar o `.bat` de novo; a versão atual espera o serviço |

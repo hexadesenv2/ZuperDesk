@@ -3,7 +3,7 @@
   Gera uma copia deste projeto com outro nome de aplicativo (ex.: ZuperDesk).
 
 .DESCRIPTION
-  Copia a pasta NovoInstalador para -Destino trocando, em todos os arquivos de
+  Copia esta pasta do projeto para -Destino trocando, em todos os arquivos de
   texto e nomes de arquivo:
       ZuperDesk -> <Nome>      zuperdesk -> <nome em minusculas>
       ZuperDesk -> <Empresa>   COLOQUE_O_DONO -> <Dono> (se informado)
@@ -35,7 +35,7 @@ if ((Test-Path -LiteralPath $Destino) -and (Get-ChildItem -LiteralPath $Destino 
 
 $minusculo = $Nome.ToLower()
 $textos = '.bat', '.ps1', '.yml', '.yaml', '.json', '.md', '.txt', '.gitignore'
-$ignorar = 'foto-antes.json'
+$ignorar = 'foto-antes.json', 'CLAUDE.md'
 
 Get-ChildItem -LiteralPath $origem -Recurse -File -Force | Where-Object { $ignorar -notcontains $_.Name } | ForEach-Object {
     $rel = $_.FullName.Substring($origem.Length).TrimStart('\')
