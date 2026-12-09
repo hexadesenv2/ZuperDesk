@@ -268,6 +268,11 @@ if (-not $SemWorkflows) {
     # O build continua gerando rustdesk.exe (o passo do MSI depende disso); so o
     # instalador que publicamos e empacotado com o exe ja renomeado.
     $wfRel = '.github/workflows/flutter-build.yml'
+
+    # Build ARM64 removido: nossos instaladores sao so x64, e o passo de ARM64 do
+    # RustDesk quebra com o Flutter novo (update_dart_sdk.ps1 sumiu). Como o job
+    # publicar exige todos os jobs com sucesso, uma falha no ARM64 travava a release.
+    Substituir-Regex $wfRel '(?m)^          - \{\r?\n              target: aarch64-pc-windows-msvc,(?:\r?\n(?!          - |    steps:).*)*\r?\n' ''
     Substituir $wfRel 'python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/rustdesk.exe' ("mv ../../rustdesk/rustdesk.exe ../../rustdesk/$nome.exe`n" +
         "          python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/$nome.exe`n" +
         "          mv ../../rustdesk/$nome.exe ../../rustdesk/rustdesk.exe")
