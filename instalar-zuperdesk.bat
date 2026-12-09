@@ -228,11 +228,24 @@ function Sessao-Ativa {
     [bool](Processos-Nossos | Where-Object { $_.CommandLine -match '\s--cm(\s|$)' })
 }
 
+# Para o servico com novas tentativas: logo apos instalar ele pode ficar alguns
+# segundos inacessivel, e o Stop-Service falha mesmo com SilentlyContinue.
+function Parar-Servico {
+    $ultimo = $null
+    for ($t = 0; $t -lt 20; $t++) {
+        try {
+            if (-not (Servico-Existe)) { return }
+            if ((Get-Service -Name $Servico -ErrorAction Stop).Status -eq 'Stopped') { return }
+            Stop-Service -Name $Servico -Force -ErrorAction Stop
+        } catch { $ultimo = $_.Exception.Message }
+        Start-Sleep -Seconds 3
+    }
+    Log "Servico $Servico nao parou: $ultimo" 'AVISO'
+}
+
 function Parar-Nosso {
     Confirmar-Nosso $PastaApp
-    if (Servico-Existe) {
-        Stop-Service -Name $Servico -Force -ErrorAction SilentlyContinue
-    }
+    Parar-Servico
     foreach ($p in Processos-Nossos) {
         try { Stop-Process -Id $p.ProcessId -Force -ErrorAction Stop } catch {}
     }
@@ -378,7 +391,7 @@ function Limpar-Restos {
     $svc = Get-CimInstance Win32_Service -Filter "Name='$Servico'" -ErrorAction SilentlyContinue
     if ($svc) {
         if ($svc.PathName -notlike "*$PastaApp\*") { Log "Servico $Servico aponta para fora de $PastaApp; nao removido." 'AVISO' }
-        else { Stop-Service -Name $Servico -Force -ErrorAction SilentlyContinue; & sc.exe delete $Servico | Out-Null }
+        else { Parar-Servico; & sc.exe delete $Servico | Out-Null }
     }
     if (Test-Path -LiteralPath $RegUninst) { Remove-Item -LiteralPath $RegUninst -Recurse -Force -ErrorAction SilentlyContinue }
     $menu = Join-Path $env:ProgramData "Microsoft\Windows\Start Menu\Programs"
